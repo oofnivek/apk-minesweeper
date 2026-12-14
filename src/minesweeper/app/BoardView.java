@@ -29,7 +29,7 @@ public class BoardView extends View {
     private final float dp;
 
     // light / dark palettes
-    private int bg, closed, closedHi, opened, boom, startMark;
+    private int bg, closed, closedHi, closedLo, opened, boom, startMark;
     private int[] numColor;
 
     public BoardView(Context ctx) {
@@ -79,12 +79,14 @@ public class BoardView extends View {
         boolean night = (getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (night) {
-            bg = 0xFF1E1E1E; closed = 0xFF4A5A6A; closedHi = 0xFF5C6E80; opened = 0xFF2C2C2C; boom = 0xFFC62828;
+            bg = 0xFF121212; closed = 0xFF4A5A6A; closedHi = 0xFF6B7D8F; closedLo = 0xFF2F3B46;
+            opened = 0xFF2C2C2C; boom = 0xFFC62828;
             startMark = 0x3366BB6A;
             numColor = new int[]{0, 0xFF64B5F6, 0xFF81C784, 0xFFE57373, 0xFFBA68C8,
                     0xFFFFB74D, 0xFF4DD0E1, 0xFFEEEEEE, 0xFFBDBDBD};
         } else {
-            bg = 0xFFBDBDBD; closed = 0xFF90A4AE; closedHi = 0xFFB0BEC5; opened = 0xFFEEEEEE; boom = 0xFFE53935;
+            bg = 0xFFE0E0E0; closed = 0xFF90A4AE; closedHi = 0xFFC5D0D6; closedLo = 0xFF546E7A;
+            opened = 0xFFFAFAFA; boom = 0xFFE53935;
             startMark = 0x332E7D32;
             numColor = new int[]{0, 0xFF1565C0, 0xFF2E7D32, 0xFFC62828, 0xFF283593,
                     0xFF6D1B1B, 0xFF00838F, 0xFF212121, 0xFF757575};
@@ -163,19 +165,24 @@ public class BoardView extends View {
                 boolean exploded = lost && x == board.boomX && y == board.boomY;
                 boolean showOpen = open || exploded || (lost && mine && !flagged);
                 rect.set(px + gap, py + gap, px + s - gap, py + s - gap);
-                fill.setColor(exploded ? boom : showOpen ? opened : closed);
-                cv.drawRoundRect(rect, rad, rad, fill);
-                if (!showOpen) {  // raised highlight on closed tiles
+                if (showOpen) {
+                    fill.setColor(exploded ? boom : opened);
+                    cv.drawRoundRect(rect, rad, rad, fill);
+                    if (board.state != Board.READY && x == board.startX && y == board.startY) {
+                        fill.setColor(startMark);  // tint the starting cell so it can be found again
+                        cv.drawRoundRect(rect, rad, rad, fill);
+                    }
+                } else {
+                    // raised square tile: dark bottom-right edge, light top-left edge, flat face
+                    float bev = Math.max(2, 2.5f * dp);
+                    fill.setColor(closedLo);
+                    cv.drawRoundRect(rect, rad, rad, fill);
                     fill.setColor(closedHi);
-                    rect.set(px + gap, py + gap, px + s - gap, py + s * 0.45f);
+                    rect.set(px + gap, py + gap, px + s - gap - bev, py + s - gap - bev);
                     cv.drawRoundRect(rect, rad, rad, fill);
                     fill.setColor(closed);
-                    rect.set(px + gap, py + s * 0.3f, px + s - gap, py + s - gap);
-                    cv.drawRoundRect(rect, rad, rad, fill);
-                } else if (board.state != Board.READY && x == board.startX && y == board.startY) {
-                    fill.setColor(startMark);  // tint the starting cell so it can be found again
-                    rect.set(px + gap, py + gap, px + s - gap, py + s - gap);
-                    cv.drawRoundRect(rect, rad, rad, fill);
+                    rect.set(px + gap + bev, py + gap + bev, px + s - gap - bev, py + s - gap - bev);
+                    cv.drawRoundRect(rect, rad * 0.6f, rad * 0.6f, fill);
                 }
                 float cx = px + s / 2, cy = py + s / 2 + textDy;
                 if (flagged) {
